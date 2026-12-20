@@ -19,17 +19,25 @@ const (
 	PolicyPreserving     Policy = "preserving"
 	PolicySequential     Policy = "sequential"
 	PolicyParity         Policy = "parity"
+	PolicyJump           Policy = "jump"
 	PolicyPerDestination Policy = "per_destination"
 	PolicyBlock          Policy = "block"
 	PolicyRandom         Policy = "random"
 )
 
 var Policies = []Policy{
-	PolicyPreserving, PolicySequential, PolicyParity, PolicyPerDestination, PolicyBlock, PolicyRandom,
+	PolicyPreserving, PolicySequential, PolicyParity, PolicyJump, PolicyPerDestination, PolicyBlock, PolicyRandom,
 }
 
 // BlockSize is the CGN block the block policy hands to one subscriber.
 const BlockSize = 256
+
+// The jump policy is a third-order jump function: three ports in a row,
+// then a skip, JumpCycle ports further every JumpOrder mappings.
+const (
+	JumpOrder = 3
+	JumpCycle = 7
+)
 
 // NAT is an endpoint-dependent NAT: every new (local port, destination) pair
 // gets its own mapping.
@@ -40,6 +48,8 @@ type SimNAT struct {
 	mappings map[string]int
 	used     map[int]struct{}
 	counter  [2]int
+	jumpBase int
+	jumpN    int
 	perDest  map[string]int
 	block    int
 	inBlock  int
@@ -59,6 +69,7 @@ func NewSimNAT(policy Policy, seed uint64) *SimNAT {
 	start := rng.Lo + r.IntN(rng.Size()-1)
 	n.counter[0] = start - start%2 // parity NATs keep the parity of the local port
 	n.counter[1] = n.counter[0] + 1
+	n.jumpBase = start
 	n.newBlock()
 	return n
 }
@@ -91,6 +102,14 @@ func (n *SimNAT) allocate(localPort int, dst string) int {
 		i := localPort % 2
 		n.counter[i] = n.next(n.counter[i], 2)
 		return n.counter[i]
+	case PolicyJump:
+		for {
+			n.jumpN++
+			p := n.rng.Add(n.jumpBase, JumpCycle*(n.jumpN/JumpOrder)+n.jumpN%JumpOrder)
+			if _, ok := n.used[p]; !ok {
+				return p
+			}
+		}
 	case PolicyPerDestination:
 		host, _, _ := net.SplitHostPort(dst)
 		p, ok := n.perDest[host]
@@ -104,7 +123,12 @@ func (n *SimNAT) allocate(localPort int, dst string) int {
 		if n.inBlock >= BlockSize {
 			n.newBlock()
 		}
-		for {
+		for tries := 0; ; tries++ {
+			if tries == 4*BlockSize {
+				// the block filled up before this subscriber's share did
+				n.newBlock()
+				tries = 0
+			}
 			p := n.block + n.r.IntN(BlockSize)
 			if _, ok := n.used[p]; !ok {
 				n.inBlock++

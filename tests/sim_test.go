@@ -42,7 +42,7 @@ func checkResult(t *testing.T, r Result) {
 		if r.Mixture.Top1 < 0.99 {
 			t.Errorf("%s: top-1 %.2f, want >= 0.99", name(), r.Mixture.Top1)
 		}
-	case PolicySequential, PolicyParity:
+	case PolicySequential, PolicyParity, PolicyJump:
 		if r.Noise <= 5 && r.Mixture.Top8 < 0.6 {
 			t.Errorf("%s noise %g: top-8 %.2f, want >= 0.6", name(), r.Noise, r.Mixture.Top8)
 		}

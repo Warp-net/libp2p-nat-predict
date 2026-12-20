@@ -43,7 +43,12 @@ type Scenario struct {
 	Dst      DstMode
 	Probes   int
 	Delay    time.Duration // last probe to the punch
+	Series   int           // probe series SeriesGap apart, 0 for one
 }
+
+// SeriesGap is the pause between two probe series: a node probes its NAT
+// again every ten minutes.
+const SeriesGap = 10 * time.Minute
 
 type Rates struct {
 	Top1, Top8, Top64 float64
@@ -152,8 +157,12 @@ func runTrial(sc Scenario, seed, i uint64) trial {
 			return fmt.Sprintf("10.0.0.%d:%d", 1+i%4, 6881+i)
 		}
 	)
-	for i := range sc.Probes {
-		if i > 0 {
+	for i := range max(sc.Series, 1) * sc.Probes {
+		switch {
+		case i == 0:
+		case i%sc.Probes == 0:
+			gap(SeriesGap)
+		default:
 			gap(sc.Interval)
 		}
 		dst := dest(i)
@@ -192,6 +201,13 @@ func foreign(nat *SimNAT, r *rand.Rand, mean float64) {
 	if mean <= 0 {
 		return
 	}
+	if mean > 100 {
+		// the product method underflows: the normal approximation
+		for range max(int(math.Round(mean+math.Sqrt(mean)*r.NormFloat64())), 0) {
+			nat.Foreign()
+		}
+		return
+	}
 	l, k, p := math.Exp(-mean), 0, 1.0
 	for {
 		p *= r.Float64()
@@ -209,7 +225,7 @@ func expectedClass(sc Scenario) []natpredict.Class {
 	switch sc.Policy {
 	case PolicyPreserving:
 		return []natpredict.Class{natpredict.ClassPreserving}
-	case PolicySequential:
+	case PolicySequential, PolicyJump:
 		return []natpredict.Class{natpredict.ClassSequential}
 	case PolicyParity:
 		return []natpredict.Class{natpredict.ClassParity}
