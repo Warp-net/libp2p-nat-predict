@@ -63,7 +63,7 @@ func checkResult(t *testing.T, r Result) {
 	}
 }
 
-// TestStaleness ages the forecast: the drift term keeps a sequential SimNAT
+// TestStaleness ages the prognosis: the drift term keeps a sequential SimNAT
 // predictable long after linear extrapolation stops working.
 func TestStaleness(t *testing.T) {
 	var sb strings.Builder

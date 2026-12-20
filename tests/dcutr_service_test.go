@@ -133,7 +133,7 @@ func (p *seqProber) Probe(_ context.Context, dst string) (natpredict.Observation
 
 // tcpClass is the class the TCP model settled on.
 func tcpClass(s dcutr.Service) natpredict.Class {
-	return s.Forecast(dcutr.TCP, time.Now(), listenPort, 1).Class
+	return s.Prognosis(dcutr.TCP, time.Now(), listenPort, 1).Class
 }
 
 func TestDcutrUDPClassBecomesTCPPrior(t *testing.T) {
@@ -142,7 +142,7 @@ func TestDcutrUDPClassBecomesTCPPrior(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return lent.Metrics().Get(dcutr.MetricProbePackets) == 8
 	}, 10*time.Second, 50*time.Millisecond, "one series of 8 answered probes")
-	require.Equal(t, natpredict.ClassSequential, lent.Forecast(dcutr.UDP, time.Now(), 6881, 1).Class)
+	require.Equal(t, natpredict.ClassSequential, lent.Prognosis(dcutr.UDP, time.Now(), 6881, 1).Class)
 
 	// three TCP mappings with a burst in between: the UDP class makes the
 	// TCP model surer than it is on its own
@@ -153,13 +153,13 @@ func TestDcutrUDPClassBecomesTCPPrior(t *testing.T) {
 		}
 	}
 	at := Base.Add(time.Second)
-	withPrior := lent.Forecast(dcutr.TCP, at, listenPort, 8)
-	without := alone.Forecast(dcutr.TCP, at, listenPort, 8)
+	withPrior := lent.Prognosis(dcutr.TCP, at, listenPort, 8)
+	without := alone.Prognosis(dcutr.TCP, at, listenPort, 8)
 	require.Equal(t, natpredict.ClassSequential, withPrior.Class)
 	require.Greater(t, withPrior.Confidence, without.Confidence)
 }
 
-func TestDcutrProtocolServesForecast(t *testing.T) {
+func TestDcutrProtocolServesPrognosis(t *testing.T) {
 	a, b := newHost(t), newHost(t)
 	s, em := startService(t, a, dcutr.Config{ListenPort: listenPort}, nil)
 	for i, port := range []int{30000, 30001, 30002, 30003} {

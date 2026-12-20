@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Command reflector uses the library without libp2p: a Prober of your own
-// goes into dcutr.New, ProbeNow runs a probe series, Forecast tells the class
+// goes into dcutr.New, ProbeNow runs a probe series, Prognosis tells the class
 // and the next ports. A lone method from package methods sees the same
 // mappings, for comparison.
 //
@@ -42,7 +42,7 @@ func main() {
 		serveAddr = flag.String("serve", "", "run a reflector on this UDP address and stay")
 		targets   = flag.String("targets", "", "comma-separated reflectors host:port; loopback ones if empty")
 		local     = flag.Int("local", 0, "local UDP port to probe from, 0 for any")
-		k         = flag.Int("k", 8, "ports to forecast")
+		k         = flag.Int("k", 8, "ports to predict")
 	)
 	flag.Parse()
 
@@ -87,7 +87,7 @@ func run(ctx context.Context, dsts []string, local, k int) error {
 	fmt.Printf("probed %d reflectors from local port %d, %d answered\n", sent, s.LocalPort(), answered)
 
 	now := time.Now()
-	f := svc.Forecast(dcutr.UDP, now, s.LocalPort(), k)
+	f := svc.Prognosis(dcutr.UDP, now, s.LocalPort(), k)
 	fmt.Printf("external %s, class %s (weight %.2f), %d mappings\n", f.ExtIP, f.Class, f.Confidence, f.Observations)
 	fmt.Printf("next port, all methods (covers %.0f%%): %s\n", 100*f.Coverage, ports(f.Candidates))
 

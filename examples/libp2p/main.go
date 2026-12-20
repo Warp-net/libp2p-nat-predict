@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Command libp2p shows natpredict in a go-libp2p host: identify feeds the TCP
-// model, its forecast goes into every DCUtR CONNECT, and the forecast is
+// model, its prognosis goes into every DCUtR CONNECT, and the prognosis is
 // printed every minute and on exit. Dial a few peers with -connect to give
 // identify something to report. Pass a Sampler to dcutr.New (a socket that
 // reports the mapping it got, such as a DHT ping reply) to learn the
@@ -71,18 +71,18 @@ func main() {
 	for {
 		select {
 		case <-ctx.Done():
-			printForecast(svc, listenPort)
+			printPrognosis(svc, listenPort)
 			fmt.Println(svc.Metrics())
 			return
 		case <-ticker.C:
-			printForecast(svc, listenPort)
+			printPrognosis(svc, listenPort)
 		}
 	}
 }
 
-// printForecast shows what the next CONNECT would carry.
-func printForecast(svc dcutr.Service, listenPort int) {
-	f := svc.Forecast(dcutr.TCP, time.Now(), listenPort, 8)
+// printPrognosis shows what the next CONNECT would carry.
+func printPrognosis(svc dcutr.Service, listenPort int) {
+	f := svc.Prognosis(dcutr.TCP, time.Now(), listenPort, 8)
 	if f.Observations == 0 {
 		fmt.Println("no outbound connection observed yet")
 		return

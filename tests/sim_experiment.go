@@ -169,7 +169,7 @@ func runTrial(sc Scenario, seed, i uint64) trial {
 	truth := nat.Map(localPort, punchDest)
 	q := natpredict.Observation{Time: base.Add(now), LocalPort: localPort, Dest: punchDest}
 
-	f := pred.Forecast(dcutr.TCP, q.Time, localPort, Depth)
+	f := pred.Prognosis(dcutr.TCP, q.Time, localPort, Depth)
 	t := trial{class: f.Class, methodRanks: make([]int, len(methods))}
 	t.rank = rank(f.Candidates, truth)
 	for j, m := range methods {

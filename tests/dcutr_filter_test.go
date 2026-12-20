@@ -109,7 +109,7 @@ func TestDcutrFallbacks(t *testing.T) {
 	s, h, _ := learned(t, dcutr.Config{}, time.Second, 51000, 51000, 51000, 51000)
 	require.Empty(t, s.AddrFilter().FilterLocal(speaker(t, h), nil))
 	for _, reason := range []string{dcutr.ReasonNoData, dcutr.ReasonStale, dcutr.ReasonLowCoverage, dcutr.ReasonUnpredictable} {
-		require.Zero(t, fallbacks(s, reason), "a cone NAT needs no forecast and no fallback")
+		require.Zero(t, fallbacks(s, reason), "a cone NAT needs no prognosis and no fallback")
 	}
 	require.Zero(t, s.Metrics().Get(dcutr.MetricCandidates))
 }

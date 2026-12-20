@@ -1,7 +1,7 @@
 // Copyright 2026 Vadim Filin
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The simulator: NAT port allocators to validate the forecast against.
+// The simulator: NAT port allocators to validate the prognosis against.
 
 package tests
 
