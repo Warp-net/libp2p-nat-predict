@@ -53,6 +53,6 @@ func TestPerDestination(t *testing.T) {
 		t.Fatalf("candidates %+v", c)
 	}
 	if m.Candidates(Obs(4, "10.0.0.9:1", 0), 1) != nil {
-		t.Fatal("a new host cannot be forecast")
+		t.Fatal("a new host cannot be predicted")
 	}
 }

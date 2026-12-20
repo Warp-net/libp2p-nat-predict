@@ -16,7 +16,7 @@ import (
 	"github.com/Warp-net/libp2p-nat-predict/dcutr"
 )
 
-// The model behind dcutr.Service, through Observe, ProbeNow and Forecast.
+// The model behind dcutr.Service, through Observe, ProbeNow and Prognosis.
 
 const modelPort = 40000
 
@@ -44,7 +44,7 @@ func feed(t *testing.T, s dcutr.Service, from int, ports ...int) {
 }
 
 func class(s dcutr.Service) natpredict.Class {
-	return s.Forecast(dcutr.TCP, Base, modelPort, 1).Class
+	return s.Prognosis(dcutr.TCP, Base, modelPort, 1).Class
 }
 
 func TestModelClassifies(t *testing.T) {
@@ -65,13 +65,13 @@ func TestModelClassifies(t *testing.T) {
 	}
 }
 
-func TestModelForecastsSequential(t *testing.T) {
+func TestModelPredictsSequential(t *testing.T) {
 	s := newModel(t, nil)
-	if f := s.Forecast(dcutr.TCP, Base, modelPort, 8); f.Observations != 0 || f.Candidates != nil {
-		t.Fatalf("a forecast without mappings: %+v", f)
+	if f := s.Prognosis(dcutr.TCP, Base, modelPort, 8); f.Observations != 0 || f.Candidates != nil {
+		t.Fatalf("a prognosis without mappings: %+v", f)
 	}
 	feed(t, s, 0, 20000, 20001, 20002, 20004, 20005)
-	f := s.Forecast(dcutr.TCP, Base.Add(1100*time.Millisecond), modelPort, 8)
+	f := s.Prognosis(dcutr.TCP, Base.Add(1100*time.Millisecond), modelPort, 8)
 	if f.Class != natpredict.ClassSequential || f.Candidates[0].Port != 20006 {
 		t.Fatalf("class %s, top candidate %d", f.Class, f.Candidates[0].Port)
 	}
@@ -79,7 +79,7 @@ func TestModelForecastsSequential(t *testing.T) {
 		t.Fatalf("coverage %.2f", f.Coverage)
 	}
 	if f.Observations != 5 || f.ObservedAt != Base.Add(800*time.Millisecond) {
-		t.Fatalf("forecast metadata %+v", f)
+		t.Fatalf("prognosis metadata %+v", f)
 	}
 }
 
@@ -93,7 +93,7 @@ func TestModelClassWeightDoesNotDependOnMethodCount(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	f := s.Forecast(dcutr.TCP, Base, modelPort, 1)
+	f := s.Prognosis(dcutr.TCP, Base, modelPort, 1)
 	if f.Class != natpredict.ClassSequential || f.Confidence < 0.7 || f.Confidence > 0.8 {
 		t.Fatalf("class %s at %.2f, want sequential at 0.75", f.Class, f.Confidence)
 	}
@@ -113,7 +113,7 @@ func TestModelRejectsAndDedups(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if f := s.Forecast(dcutr.TCP, Base, 0, 1); f.Observations != 1 {
+	if f := s.Prognosis(dcutr.TCP, Base, 0, 1); f.Observations != 1 {
 		t.Fatalf("a repeated mapping counted %d times", f.Observations)
 	}
 }
@@ -187,9 +187,9 @@ func TestProbeNowRunsOneSeries(t *testing.T) {
 	if err != nil || sent != 5 || answered != 4 {
 		t.Fatalf("sent %d, answered %d, err %v", sent, answered, err)
 	}
-	f := s.Forecast(dcutr.UDP, time.Now(), 6881, 1)
+	f := s.Prognosis(dcutr.UDP, time.Now(), 6881, 1)
 	if f.Class != natpredict.ClassSequential || f.Candidates[0].Port != 30005 {
-		t.Fatalf("UDP forecast %+v", f)
+		t.Fatalf("UDP prognosis %+v", f)
 	}
 	if s.Metrics().Get(dcutr.MetricProbePackets) != 5 {
 		t.Fatalf("metrics %s", s.Metrics())
@@ -217,7 +217,7 @@ func Example() {
 			ExtPort:   port,
 		})
 	}
-	f := s.Forecast(dcutr.TCP, Base.Add(time.Second), 4001, 4)
+	f := s.Prognosis(dcutr.TCP, Base.Add(time.Second), 4001, 4)
 	fmt.Println(f.Class, f.Candidates[0].Port)
 	// Output: sequential 30006
 }
